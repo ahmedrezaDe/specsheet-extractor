@@ -1,0 +1,19 @@
+{
+  "name": "specsheet-extractor",
+  "version": "1.0.0",
+  "description": "Pull the specifications out of pasted datasheet text and get a clean, unit-normalised table as CSV or JSON",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9"
+  },
+  "private": true,
+  "type": "module"
+}

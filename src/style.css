@@ -39,6 +39,7 @@ mark.ping{animation:ping 1.1s ease-out}
 .g{background:var(--paper);border:2px solid var(--ink);padding:calc(var(--u)*1.2) calc(var(--u)*1.6)}
 .g.clash{border-color:var(--warn);box-shadow:4px 4px 0 var(--warn)}
 .g h2{margin:0 0 4px;font:700 16px/1.3 "Instrument Sans",sans-serif;display:flex;gap:var(--u);align-items:baseline;flex-wrap:wrap}
+.sec{font-size:12px;font-weight:600;color:var(--ink);background:var(--l);padding:1px 8px;border-radius:999px}
 .flag{font-size:12px;font-weight:700;color:#fff;background:var(--warn);padding:1px 8px;border-radius:999px}
 .row{display:grid;grid-template-columns:minmax(0,auto) 1fr auto;gap:calc(var(--u)*1.5);align-items:baseline;width:100%;text-align:left;border:0;border-left:10px solid;border-radius:0;padding:6px 10px;margin:4px 0 0;background:var(--paper)}
 .row:hover{background:#f6f3ff}

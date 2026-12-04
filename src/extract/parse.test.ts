@@ -104,6 +104,29 @@ describe("alternative units and tolerances", () => {
   });
 });
 
+describe("sections", () => {
+  const sheet = "Motor data\nWeight 58 kg\n\nBrake version\nWeight 62 kg\n";
+  it("tags each value with the heading above it", () => {
+    const s = parse(sheet);
+    expect(s.map((x) => x.section)).toEqual(["Motor data", "Brake version"]);
+  });
+  it("keeps the same label in different sections apart, with no conflict", () => {
+    const g = group(parse(sheet));
+    expect(g).toHaveLength(2);
+    expect(g.every((x) => !x.conflict)).toBe(true);
+  });
+  it("still flags a contradiction inside one section", () => {
+    const g = group(parse("Motor data\nWeight 58 kg\nWeight 62 kg\n"));
+    expect(g).toHaveLength(1);
+    expect(g[0].conflict).toBe(true);
+  });
+  it("does not treat a line followed by nothing, or one inside a block, as a heading", () => {
+    const s = parse("Note\n\nWeight 58 kg");
+    expect(s[0].section).toBe("");
+    expect(parse("Motor\nsome text\nWeight 58 kg")[0].section).toBe("Motor");
+  });
+});
+
 describe("codes", () => {
   it("picks out IP rating and efficiency class", () => {
     const s = parse("Protection IP55\nEfficiency class IE3");
@@ -144,7 +167,7 @@ describe("grouping and export", () => {
   it("writes CSV with quoting", () => {
     const csv = toCsv(group(parse('Speed, rated: 1450 rpm')));
     const rows = csv.split("\n");
-    expect(rows[0]).toBe("parameter,quantity,kind,value,min,max,unit,as_written,line");
+    expect(rows[0]).toBe("parameter,section,quantity,kind,value,min,max,unit,as_written,line");
     expect(rows[1]).toContain('"Speed, rated"');
     expect(rows[1]).toContain("1450");
   });

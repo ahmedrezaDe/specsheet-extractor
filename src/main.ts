@@ -88,10 +88,11 @@ function renderList() {
   }
   const conflicts = groups.filter((g) => g.conflict).length;
   $("#count").textContent = `${specs.length} values, ${groups.length} parameters` + (conflicts ? `, ${conflicts} with conflicting values` : "");
+  const dup = (g: Group) => groups.filter((x) => x.label.toLowerCase() === g.label.toLowerCase()).length > 1;
   $("#list").innerHTML = groups
     .map(
       (g) => `<article class="g${g.conflict ? " clash" : ""}">
-        <h2>${esc(g.label)}${g.conflict ? `<span class="flag">values differ</span>` : ""}</h2>
+        <h2>${esc(g.label)}${g.section && dup(g) ? `<span class="sec">${esc(g.section)}</span>` : ""}${g.conflict ? `<span class="flag">values differ</span>` : ""}</h2>
         ${g.items
           .map((s) => {
             const i = specs.indexOf(s);
@@ -147,6 +148,7 @@ const json = () =>
   JSON.stringify(
     groups.map((g) => ({
       parameter: g.label,
+      section: g.section,
       quantity: g.quantity,
       conflict: g.conflict,
       values: g.items.map((s) => ({ kind: s.kind, value: s.canonValue ?? s.value ?? null, min: s.canonMin ?? null, max: s.canonMax ?? null, unit: s.canonUnit || s.unit, asWritten: s.raw, line: s.line })),

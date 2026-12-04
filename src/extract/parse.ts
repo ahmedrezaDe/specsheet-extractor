@@ -18,6 +18,8 @@ export interface Spec {
   canonValue?: number;
   canonMin?: number;
   canonMax?: number;
+  /** nearest heading above the value, e.g. "Brake version" */
+  section: string;
   line: number;
   start: number;
   end: number;
@@ -60,6 +62,7 @@ interface Hit { start: number; end: number; build: (label: string) => Spec | nul
 export function parse(text: string): Spec[] {
   const out: Spec[] = [];
   let offset = 0;
+  let section = "";
   const parts = text.split(/(\r?\n)/);
   for (let li = 0; li * 2 < parts.length; li++) {
     const lineText = parts[li * 2];
@@ -85,6 +88,7 @@ export function parse(text: string): Spec[] {
             raw: m[0].trim(),
             unit: u.symbol,
             canonUnit: u.def.canon,
+            section: "",
             line: li + 1,
             start: base + s,
             end: base + e,
@@ -124,10 +128,15 @@ export function parse(text: string): Spec[] {
         start: s, end: e,
         build: (label) => ({
           label: label || "Rating", quantity: "code", kind: "code", raw: m[0], unit: "", canonUnit: "",
-          line: li + 1, start: base + s, end: base + e,
+          section: "", line: li + 1, start: base + s, end: base + e,
         }),
       });
     }
+
+    // a short line with no values, after a blank line and before text, is a heading
+    const prevBlank = li === 0 || !parts[(li - 1) * 2].trim();
+    const nextText = (parts[(li + 1) * 2] ?? "").trim();
+    if (!hits.length && lineText.trim() && lineText.trim().length <= 48 && prevBlank && nextText) section = cleanLabel(lineText);
 
     hits.sort((a, b) => a.start - b.start);
     let prevEnd = 0;
@@ -143,6 +152,7 @@ export function parse(text: string): Spec[] {
         spec = { ...spec, label: prevLabel };
       }
       if (spec) {
+        spec.section = section;
         prevSpec = spec;
         out.push(spec);
         prevLabel = spec.label;
@@ -155,15 +165,15 @@ export function parse(text: string): Spec[] {
 }
 
 /** Group by label + quantity; flag labels that hold more than one distinct value. */
-export interface Group { key: string; label: string; quantity: string; items: Spec[]; conflict: boolean }
+export interface Group { key: string; label: string; section: string; quantity: string; items: Spec[]; conflict: boolean }
 
 export function group(specs: Spec[]): Group[] {
   const map = new Map<string, Group>();
   for (const s of specs) {
-    const key = `${s.label.toLowerCase()}|${s.kind === "tolerance" ? "*" : s.quantity}`;
+    const key = `${s.section}|${s.label.toLowerCase()}|${s.kind === "tolerance" ? "*" : s.quantity}`;
     let g = map.get(key);
-    if (!g && s.kind === "tolerance") g = [...map.values()].find((x) => x.label.toLowerCase() === s.label.toLowerCase());
-    if (!g) map.set(key, (g = { key, label: s.label, quantity: s.quantity, items: [], conflict: false }));
+    if (!g && s.kind === "tolerance") g = [...map.values()].find((x) => x.section === s.section && x.label.toLowerCase() === s.label.toLowerCase());
+    if (!g) map.set(key, (g = { key, label: s.label, section: s.section, quantity: s.quantity, items: [], conflict: false }));
     g.items.push(s);
   }
   for (const g of map.values()) {
@@ -182,11 +192,11 @@ const r = (n?: number) => (n === undefined ? "" : String(Math.round(n * 1e6) / 1
 
 export function toCsv(groups: Group[]): string {
   const q = (s: string) => (/[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  const rows = [["parameter", "quantity", "kind", "value", "min", "max", "unit", "as_written", "line"]];
+  const rows = [["parameter", "section", "quantity", "kind", "value", "min", "max", "unit", "as_written", "line"]];
   for (const g of groups)
     for (const s of g.items)
       rows.push([
-        s.label, s.quantity, s.kind,
+        s.label, s.section, s.quantity, s.kind,
         s.canonValue !== undefined ? String(r(s.canonValue)) : s.kind === "tolerance" ? String(s.value) : "",
         s.canonMin !== undefined ? String(r(s.canonMin)) : "",
         s.canonMax !== undefined ? String(r(s.canonMax)) : "",

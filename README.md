@@ -2,6 +2,8 @@
 
 Paste the text of a datasheet and get every specification as a clean, unit-normalised table, exportable as CSV or JSON.
 
+**Live:** https://specsheet-extractor.vercel.app
+
 I wrote it because pulling values out of motor, pump and bearing datasheets by hand is slow and the units never match: kW next to hp, bar next to psi, °C next to °F. It runs entirely in the browser, and nothing is uploaded.
 
 ## What it does
